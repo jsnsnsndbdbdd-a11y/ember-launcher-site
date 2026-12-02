@@ -10,5 +10,5 @@ The published files are a minified build. HTML comments, formatting and source
 maps are removed, while the page keeps working without JavaScript. The page is
 self-contained: local fonts, images and styles, no CDN.
 
-The installer is 130 MB and therefore lives in GitHub Releases, not in this
-branch. The `download` links point at the release asset.
+The installer is 117 MB and therefore lives in GitHub Releases, not in this
+branch. The `download` links point at the release asset for the current version.
