@@ -1,14 +1,206 @@
-# Ember Launcher — website
+# Ember Launcher — лендинг
 
-Production build of the Ember Launcher landing page, published with GitHub Pages.
+Статическая посадочная страница Ember Launcher 0.3.5 для Windows. Тёмная зимняя
+графика, тёплый ember-акцент, локальные шрифты и изображения, без сборки и внешних
+запросов.
 
-- Live site: https://jsnsnsndbdbdd-a11y.github.io/ember-launcher-site/
-- Installer: [Releases](https://github.com/jsnsnsndbdbdd-a11y/ember-launcher-site/releases)
-- Source of truth: the private Ember Launcher repository (`website/`).
+Страница самодостаточна: всё, включая установщик, лежит внутри `website/`.
+Публичный сайт не требует сборки приложения и не обращается к CDN.
 
-The published files are a minified build. HTML comments, formatting and source
-maps are removed, while the page keeps working without JavaScript. The page is
-self-contained: local fonts, images and styles, no CDN.
+## Состав
 
-The installer is about 113 MB and therefore lives in GitHub Releases, not in this
-branch. The `download` links point at the release asset for version 0.3.0.
+```text
+website/
+├─ index.html          разметка, мета-теги, SVG-спрайт, весь контент
+├─ styles.css          дизайн-система, адаптив, reveal, reduced motion
+├─ script.js           прогрессивное улучшение: меню, якоря, reveal, год
+├─ server.mjs          локальный статический сервер и раздача установщика
+├─ README.md
+├─ release/            копии установщиков для автономного деплоя
+│  ├─ Ember Launcher Setup 0.2.1.exe
+│  └─ Ember Launcher Setup 0.3.5.exe
+└─ assets/
+   ├─ winter.jpg       герой, 1920×1280
+   ├─ screens/         home, versions, mods, skins, friends, settings (1120×720)
+   ├─ seasons/         winter, spring, summer, autumn (900 px по ширине)
+   └─ fonts/           Golos Text 400–800, Montserrat 800 (woff2)
+```
+
+`assets/screens/account.png` сохранён, но на лендинге не показывается: витрина
+собрана из шести экранов — «Главная», «Версии и сборки», «Моды и контент», «Скины»,
+«Друзья и чат», «Настройки».
+
+## Локальный запуск
+
+Нужен Node.js 18+ (проверено на 22.23.5). Зависимости не требуются.
+
+```bash
+node website/server.mjs
+# Ember Launcher: http://127.0.0.1:4180/
+```
+
+Сервер отдаёт `website/` как корень сайта. Установщик берётся из
+`website/release/` (если копии нет — из корневого `release/`). Ссылка
+`release/Ember%20Launcher%20Setup%200.3.5.exe` с главной страницы разрешается в
+`http://127.0.0.1:4180/release/Ember%20Launcher%20Setup%200.3.5.exe`.
+
+## GitHub Pages
+
+Живая версия: **https://jsnsnsndbdbdd-a11y.github.io/ember-launcher-site/**
+
+Публикация устроена так:
+
+- отдельный публичный репозиторий `jsnsnsndbdbdd-a11y/ember-launcher-site`
+  содержит только файлы сайта и установщик в **GitHub Releases**;
+- GitHub Pages отдаёт ветку `main` из корня, статическая сборка не нужна;
+- в опубликованной копии шесть ссылок «Скачать» заменены на
+  `releases/download/v0.3.5/Ember-Launcher-Setup-0.3.5.exe`;
+- добавлен пустой `.nojekyll`, чтобы GitHub не обрабатывал файлы через Jekyll;
+- исходники лаунчера, `rust/`, `planets/` и корневой `release/` в публичный
+  репозиторий не попадают.
+
+Установщик весит около 113 МБ (118 857 724 байта) — больше лимита GitHub Pages
+в 100 МБ на файл, поэтому он лежит в Releases, а не в ветке сайта.
+
+Порт и интерфейс можно переопределить:
+
+```powershell
+# PowerShell
+$env:PORT=4181; node website/server.mjs
+$env:HOST="0.0.0.0"; node website/server.mjs
+```
+
+```bat
+:: cmd.exe
+set PORT=4181 && node website/server.mjs
+```
+
+`server.mjs` умеет:
+
+- `GET` и `HEAD`; остальные методы получают `405`;
+- корректные `Content-Type` для html/css/js/шрифтов/картинок/exe;
+- `Range`-запросы (`206`) и `416` для некорректного диапазона;
+- защиту от path traversal, dotfile-путей и NUL-байтов (`403`);
+- `404` для отсутствующих файлов;
+- security-заголовки, включая CSP `script-src 'self'` без inline-скриптов;
+- кэширование: HTML — `no-cache`, ассеты — час, установщик — 5 минут.
+
+## Деплой
+
+Сборка не нужна: это обычные HTML/CSS/JS. Загрузите **содержимое `website/`**
+в корень сайта — папка `release/` с установщиком уже внутри, ссылки относительные.
+Никаких внешних путей и соседних каталогов не требуется.
+
+Если установщик будет лежать в другом месте, обновите все шесть ссылок на скачивание
+в `index.html` (шапка, hero, блок скачивания, FAQ и футер).
+
+Дополнительно для продакшена:
+
+- сделайте `og:image` и `twitter:image` абсолютными URL — сейчас они относительные
+  и подходят для локального превью, но не для всех соцсетевых краулеров;
+- настройте эквивалентные security-заголовки и CSP на хостинге, если он не делает
+  этого автоматически;
+- проверьте, что `.exe` отдаётся с `application/x-msdownload` (или
+  `application/octet-stream`) и поддерживает докачку;
+- страница не использует inline-скрипты и inline-стили, поэтому CSP можно оставить
+  строгой. Аналитику или сторонние виджеты придётся добавлять осознанно.
+
+## Контент и факты
+
+- Гарантированный диапазон версий — **1.21.10 — 26.2**. В каталоге показывается весь
+  каталог Mojang: **931 версия** (релизы, снапшоты, старые альфы и беты). Новые версии
+  появляются по мере выхода; 26.3 не заявлена как гарантированная.
+- На скриншотах могут быть более новые версии (например, 1.21.11 на главном экране
+  и 26.4 в каталоге), но текст и FAQ явно фиксируют обещанный диапазон.
+- В 0.3.5 интерфейс и запуск работают на **Electron + React**. Ядро **Ember Core на
+  Rust** и оболочка **Tauri** описаны как разработка/планы, а не как готовый релиз.
+- Установщик: NSIS, Windows 10/11 x64, около **113,3 МБ** (118 857 724 байта),
+  версия 0.3.5. Копия лежит в `website/release/`; установщик 0.2.1 сохранён рядом.
+- В 0.1.1 появился встроенный апдейтер: лаунчер проверяет GitHub Releases, скачивает
+  установщик с прогрессом и запускает его. Настройки и игровые файлы сохраняются.
+- В 0.2.0 добавлены свои обои с затемнением, градиент основных кнопок и настройка
+  расположения меню.
+- В 0.2.1 обновление стало заметнее: отдельное окно с описанием релиза, прогресс
+  загрузки и тихая установка с автоматическим перезапуском лаунчера.
+- В 0.3.0 появились гардероб скинов с 3D-просмотром, загрузкой PNG и сменой скина
+  через Microsoft, а также друзья и чат по нику Minecraft. Офлайн-профиль видит
+  локальный предпросмотр скина; чат работает, когда оба пользователя в Ember и
+  приняли заявку. Кнопка «Играть» на главной получила новый ember-градиент.
+- В 0.3.5 каталог Modrinth расширен: моды, ресурспаки, шейдеры и датапаки. Для каждого
+  типа своя папка, список установленных, включение, удаление и открытие папки;
+  датапаки фильтруются до `.zip`-версий.
+- Для лицензионных серверов нужен аккаунт Microsoft с Minecraft Java Edition;
+  офлайн-профиль предназначен для одиночной игры. Есть дисклеймер о том, что проект
+  не связан с Mojang Studios или Microsoft.
+- Год в футере обновляется из `[data-year]`; в статической разметке стоит 2026.
+
+## Ассеты
+
+| Файл | Источник / примечание |
+| --- | --- |
+| `assets/winter.jpg` | копия `src/renderer/src/assets/season/winter.jpg`, 1920×1280 |
+| `assets/seasons/*.jpg` | оптимизированные производные исходных сезонных изображений, 900 px по ширине; `spring.jpg` — 900×540, остальные — 900×600 |
+| `assets/screens/*.png` | экраны интерфейса лаунчера 0.3.5, 1120×720; `account.png` сохранён, но не выводится |
+| `assets/fonts/golos-normal-*.woff2` | Golos Text из `src/renderer/src/assets/fonts/` |
+| `assets/fonts/montserrat-*-800-normal.woff2` | Montserrat 800 из `@fontsource/montserrat` |
+
+Все иконки — inline SVG-спрайт в `index.html`. Favicon — inline data URI. Внешних
+CDN, аналитики и сетевых запросов нет. Шрифты подключены локально через `@font-face`
+с `font-display: swap` и unicode-range; заголовки — Montserrat, текст — Golos Text.
+
+## Доступность и поведение
+
+- Один `h1`, семантические секции, `main`, `header`, `footer`, `nav`, подписи alt.
+- Skip-link «Перейти к содержимому» появляется по Tab и переводит фокус на `main`.
+- Мобильное меню: `aria-expanded`, `aria-controls`, фокус на первой ссылке, блокировка
+  прокрутки, закрытие по Escape и клику вне меню с возвратом фокуса.
+- Якорные ссылки учитывают высоту шапки, обновляют hash через `history.pushState`
+  и переводят фокус на целевой раздел.
+- FAQ на нативных `<details>` работает без JS.
+- `prefers-reduced-motion` отключает reveal, анимации чипов и плавную прокрутку.
+- Reveal-анимация включается только если доступен `IntersectionObserver`; без JS
+  или при reduced motion контент виден сразу.
+- Адаптив проверен на ширинах 360–1920 px; горизонтального переполнения нет.
+
+## Проверка
+
+Окружение: Windows, Node.js 22.23.5, headless Chrome 158 (CDP). Сервер запускался
+командой `node website/server.mjs` на `127.0.0.1:4180`.
+
+| Проверка | Результат |
+| --- | --- |
+| `npm run verify:website` | 16 локальных ссылок, 0 ошибок |
+| `npm run build:website` | 0.3.5; 6 ссылок на установщик заменены на GitHub Releases; `index.html` — 34 906 Б, `styles.css` — 29 599 Б, `script.js` — 2 885 Б |
+| Страница и ассеты | `/`, CSS, JS, шрифты, 6 экранов, 4 сезона, hero — все 200; 12/12 изображений загружены |
+| Установщик 0.3.5 | `HEAD` 200, `application/x-msdownload`, 118 857 724 байта; range — 206 |
+| Установщик 0.2.1 | `HEAD` 200, `application/x-msdownload`, 117 205 025 байт; файл не изменён |
+| Консоль браузера | 0 ошибок, 0 исключений, 0 неудачных запросов, 0 ответов ≥400 |
+| Раскладка | 1440×900 и 390×844: `scrollWidth === innerWidth`, горизонтального скролла нет |
+| Витрина | 6 экранов, 8 карточек возможностей, 8 вопросов FAQ; все новые экраны и карточки отрисованы |
+| Мобильное меню | `.nav-toggle` виден на 390 px |
+
+Артефакты проверки (временная папка, не часть сайта):
+
+```text
+C:\Users\dima67\AppData\Local\Temp\opencode\website-verify-030\
+├─ desktop-full.png       1440×9001
+├─ mobile-full.png        390×11315
+├─ features-viewport.png
+├─ download-viewport.png
+├─ faq-viewport.png
+├─ showcase-viewport.png
+└─ report.json
+```
+
+## Заметки
+
+- Скриншоты снимались с установленного Ember Launcher 0.3.5 в окне 1120×720:
+  пять экранов через `EMBER_SCREENSHOT`, главный — через CDP без оверлея с текстами
+  песен.
+- Скриншоты проверялись в headless Chrome через CDP: отдельного browser-инструмента
+  в окружении не было.
+- `website/release/` — копия корневого `release/`; при новой сборке обновляйте её
+  командой `node scripts/sync-installer.mjs`. Установщик 0.2.1 остаётся для истории.
+- Размер установщика и содержимое `release/` могут меняться при новых сборках;
+  текст «113,3 МБ» на странице — приблизительный размер, точные байты смотрите
+  у файла.
