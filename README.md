@@ -214,32 +214,31 @@ CDN, аналитики и сетевых запросов нет. Шрифты 
 
 ## Проверка
 
-Окружение: Windows, Node.js 22.23.5; установщик 0.9.2 собран на GitHub Actions
-(`windows-latest`, Rust stable MSVC, Tauri CLI 2.13.1). Локальный сервер запускался
-командой `node website/server.mjs`.
+Окружение: Windows, Node.js 22.23.5, Rust 1.100.1, Tauri CLI 2.13.1; установщик
+0.9.2 собран локально (Windows x64, NSIS) и опубликован в GitHub Releases. Локальный
+сервер запускался командой `node website/server.mjs`.
 
 | Проверка | Результат |
 | --- | --- |
 | `npm run verify:website` | 16 локальных ссылок, 0 ошибок |
 | `npm run build:website` | 0.9.2; 6 ссылок на установщик заменены на GitHub Releases |
 | Страница и ассеты | локальный сервер: `/`, CSS, JS, шрифты, экраны, сезонные фоны и hero — 200; в собранном `index.html` нет вхождений 0.8.2 |
-| Установщик 0.9.1 | локальный сервер: `HEAD` 200, `application/x-msdownload`, 6 775 520 байт; range — 206, `bytes 0-1023/6775520`, начало `MZ` |
+| Установщик 0.9.2 | локальный сервер: `HEAD` 200, `application/x-msdownload`, 6 791 923 байт; range — 206, `bytes 0-1023/6791923`, начало `MZ`; `ProductName` — Orbit Launcher, `ProductVersion` — 0.9.2 |
 | Установщик 0.2.1 | `HEAD` 200, `application/x-msdownload`, 117 205 025 байт; файл не изменён |
-| Live-сайт 0.9.2 | HTML совпадает с `dist/website/index.html`; все вхождения версии — `0.9.2`, 6 ссылок на релиз v0.9.2; CSS, JS, hero, home/versions/settings и осень — 200 |
+| Live-сайт 0.9.2 | HTML совпадает с `dist/website/index.html`; 6 ссылок на релиз v0.9.2; CSS, JS, hero, home/versions/settings/account и осень — 200 |
 | GitHub Release v0.9.2 | latest; asset `Orbit-Launcher-Setup-0.9.2.exe`, GET 200, SHA-256 в описании совпадает с загруженным файлом |
-| Установка 0.9.1 | тихая установка `/S` поверх 0.9.0: код 0, `FileVersion`/`ProductVersion` 0.9.1, запись «Удаления программ» 0.9.1; `settings.json` не изменился |
 
 Артефакты проверки (временная папка, не часть сайта):
 
 ```text
-C:\Users\dima67\AppData\Local\Temp\opencode\website-verify-030\
-├─ desktop-full.png       1440×9001
-├─ mobile-full.png        390×11315
-├─ features-viewport.png
-├─ download-viewport.png
-├─ faq-viewport.png
-├─ showcase-viewport.png
-└─ report.json
+C:\Users\dima67\AppData\Local\Temp\opencode\orbit-shots\
+├─ home.png
+├─ versions.png
+├─ mods.png
+├─ skins.png
+├─ friends.png
+├─ settings.png
+└─ account.png
 ```
 
 ## Заметки
